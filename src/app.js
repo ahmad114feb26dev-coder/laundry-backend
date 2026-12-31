@@ -5,13 +5,16 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
+import { connectDatabase } from './config/db.js';
 import { createApiRouter } from './routes/index.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/AppError.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const UPLOADS_DIR = path.resolve(__dirname, '../uploads');
+const UPLOADS_DIR = process.env.VERCEL
+  ? '/tmp/uploads'
+  : path.resolve(__dirname, '../uploads');
 
 export function createApp({
   enableLoginRateLimit = true,
@@ -64,6 +67,26 @@ export function createApp({
   });
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
   app.use(cookieParser());
+
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      message: 'DHA Laundry API is running',
+      health: '/api/health',
+    });
+  });
+
+  app.use('/api', async (req, _res, next) => {
+    if (req.path === '/health' || env.isTest) {
+      return next();
+    }
+    try {
+      await connectDatabase();
+      return next();
+    } catch (error) {
+      return next(error);
+    }
+  });
 
   app.use('/api', createApiRouter({ enableLoginRateLimit, enableRiderModule }));
 

@@ -8,7 +8,9 @@ import * as serviceService from '../services/service.service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const UPLOADS_SERVICES_DIR = path.resolve(__dirname, '../../uploads/services');
+const UPLOADS_SERVICES_DIR = process.env.VERCEL
+  ? '/tmp/uploads/services'
+  : path.resolve(__dirname, '../../uploads/services');
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 
 const ALLOWED_IMAGE_MIME = Object.freeze({
